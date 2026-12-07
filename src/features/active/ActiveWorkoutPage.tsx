@@ -39,6 +39,7 @@ function ActiveWorkout() {
   const [workoutMenu, setWorkoutMenu] = useState(false);
   const [picker, setPicker] = useState<{ mode: 'add' } | ({ mode: 'swap' } & Target) | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [editingNote, setEditingNote] = useState(false);
 
   const letters = useMemo(() => supersetLetters(session.blocks), [session.blocks]);
   const onMenu = useCallback((blockId: string, exIndex: number) => setMenu({ blockId, exIndex }), []);
@@ -49,6 +50,7 @@ function ActiveWorkout() {
     return summarizeSets(l.sets, exerciseOf(exerciseById, exerciseId).trackingType, units);
   };
 
+  const menuIdx = menu ? session.blocks.findIndex((b) => b.id === menu.blockId) : -1;
   const menuEx = menu ? session.blocks.find((b) => b.id === menu.blockId)?.exercises[menu.exIndex] : undefined;
 
   const doDiscard = async () => {
@@ -80,6 +82,20 @@ function ActiveWorkout() {
           </div>
         </div>
       </header>
+
+      {(editingNote || session.sessionComment) && (
+        <div className="pad">
+          <textarea
+            className="text-input"
+            rows={2}
+            placeholder="Workout note"
+            value={session.sessionComment ?? ''}
+            autoFocus={editingNote && !session.sessionComment}
+            onChange={(e) => A.setSessionNote(e.target.value)}
+            onBlur={() => setEditingNote(false)}
+          />
+        </div>
+      )}
 
       {session.blocks.length === 0 && (
         <EmptyState title="Empty workout">Add exercises as you go.</EmptyState>
@@ -131,6 +147,17 @@ function ActiveWorkout() {
         actions={
           menu && menuEx
             ? [
+                ...(menuIdx > 0 ? [{ label: 'Move up', onClick: () => A.moveBlock(menu.blockId, -1) }] : []),
+                ...(menuIdx >= 0 && menuIdx < session.blocks.length - 1
+                  ? [{ label: 'Move down', onClick: () => A.moveBlock(menu.blockId, 1) }]
+                  : []),
+                {
+                  label: menuEx.planNote ? 'Edit exercise note' : 'Add exercise note',
+                  onClick: () => {
+                    const note = prompt('Exercise note (shown every time)', menuEx.planNote ?? '');
+                    if (note !== null) A.setPlanNote(menu.blockId, menu.exIndex, note.trim());
+                  },
+                },
                 { label: 'Swap exercise', onClick: () => setPicker({ mode: 'swap', ...menu }) },
                 { label: menuEx.skipped ? 'Unskip' : 'Skip exercise', onClick: () => A.toggleSkip(menu.blockId, menu.exIndex) },
                 {
@@ -163,6 +190,7 @@ function ActiveWorkout() {
               if (name?.trim()) A.renameSession(name.trim());
             },
           },
+          { label: session.sessionComment ? 'Edit note' : 'Add note', onClick: () => setEditingNote(true) },
           { label: 'Add exercise', onClick: () => setPicker({ mode: 'add' }) },
           { label: 'Discard workout', danger: true, onClick: doDiscard },
         ]}
@@ -190,7 +218,6 @@ function FinishSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const finish = useActive((s) => s.finish);
   const discard = useActive((s) => s.discard);
   const templateExists = useLibrary((s) => !!session?.templateId && s.templates.some((t) => t.id === session.templateId));
-  const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
   if (!session) return null;
 
@@ -201,7 +228,7 @@ function FinishSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const save = async (updateTemplate: boolean) => {
     setSaving(true);
     try {
-      const final = finalizeSession({ ...session, sessionComment: comment.trim() || undefined }, nowIso());
+      const final = finalizeSession({ ...session, sessionComment: session.sessionComment?.trim() || undefined }, nowIso());
       await finish(final, updateTemplate);
       navigate(`/history/${final.id}`, { replace: true });
     } finally {
@@ -248,8 +275,8 @@ function FinishSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
             className="text-input"
             rows={2}
             placeholder="Workout comment (optional)"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
+            value={session.sessionComment ?? ''}
+            onChange={(e) => A.setSessionNote(e.target.value)}
           />
           {templateExists ? (
             <>

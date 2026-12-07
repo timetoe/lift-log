@@ -7,7 +7,7 @@ import { supersetLetters } from '../../data/blocks';
 import { db } from '../../data/db';
 import { deletePastSession, updatePastSession } from '../../data/repo';
 import type { LoggedSet, SessionExercise, WorkoutSession } from '../../data/types';
-import { formatDate, formatDuration, formatSet, formatTime } from '../../lib/format';
+import { formatClock, formatDate, formatDuration, formatSet, formatTime } from '../../lib/format';
 import { exerciseOf, useHistory, useLibrary, useSettings } from '../../state/stores';
 
 export function SessionDetailPage() {
@@ -190,6 +190,7 @@ function SessionDetail({ session }: { session: WorkoutSession }) {
                       {ex.sets.map((s, si) => (
                         <li key={si}>
                           <span className="set-num">{si + 1}</span> {formatSet(s, t, units)}
+                          {s.restBeforeSeconds != null && <span className="rest-before"> · rest {formatClock(s.restBeforeSeconds)}</span>}
                         </li>
                       ))}
                     </ol>

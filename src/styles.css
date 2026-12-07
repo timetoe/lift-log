@@ -146,7 +146,7 @@ ol {
   background: rgba(0, 0, 0, 0.88);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  padding: calc(var(--safe-top) + 4px) 8px 6px;
+  padding: calc(var(--safe-top) + 10px) 8px 6px;
 }
 .topbar-row {
   display: grid;
@@ -1016,6 +1016,10 @@ textarea.text-input {
   letter-spacing: 0.06em;
   color: var(--text-2);
 }
+.rest-bar.over .rest-count,
+.rest-bar.over .rest-label {
+  color: #ff9f0a;
+}
 .rest-count {
   font-size: 30px;
   font-weight: 700;
@@ -1276,3 +1280,5 @@ textarea.text-input {
     margin-right: auto;
   }
 }
+
+.rest-before { color: var(--muted, #888); font-size: 0.85em; }

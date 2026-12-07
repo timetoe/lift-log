@@ -1,5 +1,5 @@
 // Active-session mutations. Each one persists immediately (see useActive.mutate).
-import { completesRound, removeExercise as removeEx, updateExerciseIn } from '../../data/blocks';
+import { completesRound, moveItem, removeExercise as removeEx, updateExerciseIn } from '../../data/blocks';
 import { hasIncompleteSets, newSessionExercise, nextSetFrom, patchSetFillForward, prefillSet } from '../../data/sessionFactory';
 import type { LoggedSet, SessionBlock, SessionExercise, WorkoutSession } from '../../data/types';
 import { newId, nowIso } from '../../lib/id';
@@ -17,6 +17,15 @@ export function updateSet(blockId: string, exIndex: number, setIndex: number, pa
   updateEx(blockId, exIndex, (ex) => ({ ...ex, sets: patchSetFillForward(ex.sets, setIndex, patch, (s) => s.completed) }));
 }
 
+/** Seconds between the latest earlier set completion in the session (any exercise) and `at`. */
+export function restBefore(session: WorkoutSession, at: string): number | undefined {
+  let prev = -Infinity;
+  for (const b of session.blocks)
+    for (const e of b.exercises)
+      for (const s of e.sets) if (s.completed && s.completedAt) prev = Math.max(prev, Date.parse(s.completedAt));
+  return Number.isFinite(prev) ? Math.max(0, Math.round((Date.parse(at) - prev) / 1000)) : undefined;
+}
+
 /** Tap ✓: complete (and maybe start rest) or un-complete. */
 export function toggleSet(blockId: string, exIndex: number, setIndex: number) {
   const record = useActive.getState().record;
@@ -27,13 +36,15 @@ export function toggleSet(blockId: string, exIndex: number, setIndex: number) {
   if (!block || !ex || !set) return;
 
   if (set.completed) {
-    updateSet(blockId, exIndex, setIndex, { completed: false, completedAt: undefined });
+    updateSet(blockId, exIndex, setIndex, { completed: false, completedAt: undefined, restBeforeSeconds: undefined });
     return;
   }
+  const completedAt = nowIso();
+  const restBeforeSeconds = restBefore(record.session, completedAt);
   updateEx(blockId, exIndex, (e) => ({
     ...e,
     skipped: false,
-    sets: e.sets.map((s, i) => (i === setIndex ? { ...s, completed: true, completedAt: nowIso() } : s)),
+    sets: e.sets.map((s, i) => (i === setIndex ? { ...s, completed: true, completedAt, restBeforeSeconds } : s)),
   }));
 
   const after = useActive.getState().record?.session;
@@ -86,4 +97,21 @@ export function addExercise(exerciseId: string) {
 
 export function renameSession(name: string) {
   mutate((s) => ({ ...s, name }));
+}
+
+/** Move a whole block (single exercise or superset) up/down the workout. */
+export function moveBlock(blockId: string, delta: -1 | 1) {
+  mutate((s) => {
+    const i = s.blocks.findIndex((b) => b.id === blockId);
+    return i < 0 ? s : { ...s, blocks: moveItem(s.blocks, i, i + delta) };
+  });
+}
+
+export function setSessionNote(note: string) {
+  mutate((s) => ({ ...s, sessionComment: note || undefined }));
+}
+
+/** Persistent exercise note (shown every time; saved to the template if it's updated on finish). */
+export function setPlanNote(blockId: string, exIndex: number, note: string) {
+  updateEx(blockId, exIndex, (ex) => ({ ...ex, planNote: note || undefined }));
 }

@@ -21,21 +21,22 @@ export function RestTimerBar() {
     const lateBy = now - Date.parse(rest.endsAt);
     // Only beep if we're on time and visible (no beeping minutes late after unlocking).
     if (soundEnabled && lateBy < 3000 && document.visibilityState === 'visible') beep();
-    setRest(null);
-  }, [rest, ms, now, soundEnabled, setRest]);
+  }, [rest, ms, now, soundEnabled]);
 
-  if (!rest || ms <= 0) return null;
-  const pct = rest.durationSeconds > 0 ? Math.min(100, (ms / 1000 / rest.durationSeconds) * 100) : 0;
+  if (!rest) return null;
+  const over = ms <= 0;
+  const overSeconds = Math.floor(Math.max(0, now - Date.parse(rest.endsAt)) / 1000);
+  const pct = over || rest.durationSeconds <= 0 ? 0 : Math.min(100, (ms / 1000 / rest.durationSeconds) * 100);
 
   return (
-    <div className="rest-bar" role="timer" aria-live="off">
+    <div className={`rest-bar${over ? ' over' : ''}`} role="timer" aria-live="off">
       <div className="rest-progress" style={{ width: `${pct}%` }} />
       <button className="rest-btn" onClick={() => setRest(adjustRest(rest, -15))} aria-label="Subtract 15 seconds">
         −15s
       </button>
       <div className="rest-time">
         <span className="rest-label">Rest</span>
-        <span className="rest-count">{formatClock(Math.ceil(ms / 1000))}</span>
+        <span className="rest-count">{over ? `+${formatClock(overSeconds)}` : formatClock(Math.ceil(ms / 1000))}</span>
       </div>
       <button className="rest-btn" onClick={() => setRest(adjustRest(rest, 15))} aria-label="Add 15 seconds">
         +15s

@@ -59,9 +59,11 @@ export function latestPerformanceFor(
 /** "Update template with today's weights/reps" */
 export function applySessionToTemplate(template: WorkoutTemplate, session: WorkoutSession, now: string): WorkoutTemplate {
   const byPlanned = new Map<string, LoggedSet[]>();
+  const notes = new Map<string, string | undefined>();
   for (const b of session.blocks) {
     for (const ex of b.exercises) {
       if (!ex.plannedExerciseId) continue;
+      notes.set(`${ex.plannedExerciseId}:${ex.exerciseId}`, ex.planNote);
       const done = ex.sets.filter((s) => s.completed);
       if (done.length) byPlanned.set(`${ex.plannedExerciseId}:${ex.exerciseId}`, done);
     }
@@ -72,7 +74,9 @@ export function applySessionToTemplate(template: WorkoutTemplate, session: Worko
     blocks: template.blocks.map((b) => ({
       ...b,
       exercises: b.exercises.map((pe) => {
-        const done = byPlanned.get(`${pe.id}:${pe.exerciseId}`);
+        const key = `${pe.id}:${pe.exerciseId}`;
+        if (notes.has(key)) pe = { ...pe, planNote: notes.get(key) };
+        const done = byPlanned.get(key);
         if (!done) return pe;
         // Index-wise: planned sets not done today keep their targets; extra sets done today are appended.
         const count = Math.max(pe.sets.length, done.length);

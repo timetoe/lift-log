@@ -75,6 +75,8 @@ export interface LoggedSet {
   seconds?: number;
   completed: boolean;
   completedAt?: string;
+  /** Seconds since the previous set completed in this session (any exercise). Unset for the first set. */
+  restBeforeSeconds?: number;
 }
 
 export interface SessionExercise {
