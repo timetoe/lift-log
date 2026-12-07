@@ -48,3 +48,18 @@ src/
 
 Bump `SCHEMA_VERSION` in `src/data/db.ts`, add a `db.version(n).upgrade(...)`, and add the matching
 backup transform to `MIGRATIONS` in `src/data/migrations.ts` so old backup files still import.
+
+## Pushing to main
+
+The exact commands used to push changes to `main`:
+
+```bash
+cd /Users/timgreenwell/Sites/workouts
+git remote -v                 # confirm origin -> https://github.com/timetoe/lift-log.git
+git status --short            # review modified files
+git branch -vv                # confirm on main, tracking origin/main
+git diff --stat               # review the size of the change
+git add -A
+git commit -m "Update active workout, rest timer, audio and session detail"
+git push origin main
+```
