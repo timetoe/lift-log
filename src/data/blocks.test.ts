@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canGroup, completesRound, groupSuperset, moveItem, removeExercise, supersetLetters, ungroupBlock } from './blocks';
+import { canGroup, completesRound, groupSuperset, moveItem, removeExercise, supersetLetters, ungroupBlock, nextUpSet } from './blocks';
 import type { BlockKind } from './types';
 
 type B = { id: string; kind: BlockKind; exercises: { name: string; sets: unknown[] }[] };
@@ -75,5 +75,29 @@ describe('rest timing in supersets', () => {
     const ss: B = { id: 's', kind: 'superset', exercises: [{ name: 'a', sets: [1, 1, 1, 1] }, { name: 'b', sets: [1, 1, 1] }] };
     expect(completesRound(ss, 0, 2)).toBe(false);
     expect(completesRound(ss, 0, 3)).toBe(true);
+  });
+});
+
+describe('nextUpSet', () => {
+  const ex = (id: string, ...done: boolean[]) => ({ id, sets: done.map((completed) => ({ completed })) });
+  const single = (...e: ReturnType<typeof ex>[]) => ({ id: e[0].id, kind: 'single' as const, exercises: e });
+
+  it('stays on the same exercise while it has sets left', () => {
+    expect(nextUpSet([single(ex('a', true, false)), single(ex('b', false))], 'a')).toEqual({ exerciseId: 'a', setIndex: 1 });
+  });
+
+  it('moves on, then wraps back to anything unfinished', () => {
+    expect(nextUpSet([single(ex('a', true)), single(ex('b', false))], 'a')).toEqual({ exerciseId: 'b', setIndex: 0 });
+    expect(nextUpSet([single(ex('a', false)), single(ex('b', true))], 'b')).toEqual({ exerciseId: 'a', setIndex: 0 });
+  });
+
+  it('returns to the first exercise of a superset after a round', () => {
+    const block = { id: 's', kind: 'superset' as const, exercises: [ex('a', true, false), ex('b', true, false)] };
+    expect(nextUpSet([block], 'b')).toEqual({ exerciseId: 'a', setIndex: 1 });
+  });
+
+  it('ignores skipped exercises', () => {
+    const skipped = { ...ex('b', false), skipped: true };
+    expect(nextUpSet([single(ex('a', true)), single(skipped), single(ex('c', false))], 'a')).toEqual({ exerciseId: 'c', setIndex: 0 });
   });
 });

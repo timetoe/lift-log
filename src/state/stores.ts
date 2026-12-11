@@ -124,6 +124,7 @@ interface ActiveState {
   start(session: WorkoutSession): void;
   mutate(fn: (s: WorkoutSession) => WorkoutSession): void;
   setRest(rest: RestTimerState | null): void;
+  setNextUpAfter(exerciseId: string | undefined): void;
   discard(): Promise<void>;
   finish(session: WorkoutSession, updateTemplate: boolean): Promise<void>;
 }
@@ -155,6 +156,13 @@ export const useActive = create<ActiveState>((set, get) => ({
     const cur = get().record;
     if (!cur) return;
     const record = { ...cur, rest, updatedAt: nowIso() };
+    set({ record });
+    persist(record);
+  },
+  setNextUpAfter(nextUpAfter) {
+    const cur = get().record;
+    if (!cur) return;
+    const record = { ...cur, nextUpAfter, updatedAt: nowIso() };
     set({ record });
     persist(record);
   },

@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { Icon } from '../../components/Icon';
 import { ActionSheet, EmptyState, Sheet } from '../../components/ui';
-import { supersetLetters } from '../../data/blocks';
+import { nextUpSet, supersetLetters } from '../../data/blocks';
 import { countCompletedSets, countExercisesDone, finalizeSession } from '../../data/sessionFactory';
 import { formatDuration, formatElapsed, summarizeSets } from '../../lib/format';
 import { nowIso } from '../../lib/id';
@@ -31,9 +31,10 @@ function ActiveWorkout() {
   const navigate = useNavigate();
   const session = useActive((s) => s.record!.session);
   const discard = useActive((s) => s.discard);
+  const nextUpAfter = useActive((s) => s.record!.nextUpAfter);
   const exerciseById = useLibrary((s) => s.exerciseById);
   const lastPerformance = useLibrary((s) => s.lastPerformance);
-  const { units, weightIncrement } = useSettings((s) => s.settings);
+  const { units, weightIncrement, defaultRestSeconds } = useSettings((s) => s.settings);
 
   const [menu, setMenu] = useState<Target | null>(null);
   const [workoutMenu, setWorkoutMenu] = useState(false);
@@ -42,6 +43,7 @@ function ActiveWorkout() {
   const [editingNote, setEditingNote] = useState(false);
 
   const letters = useMemo(() => supersetLetters(session.blocks), [session.blocks]);
+  const next = nextUpAfter ? nextUpSet(session.blocks, nextUpAfter) : undefined;
   const onMenu = useCallback((blockId: string, exIndex: number) => setMenu({ blockId, exIndex }), []);
 
   const lastSummary = (exerciseId: string) => {
@@ -116,6 +118,9 @@ function ActiveWorkout() {
               increment={weightIncrement}
               units={units}
               onMenu={onMenu}
+              // Supersets only rest after the last exercise, matching the timer in toggleSet.
+              restSeconds={block.kind === 'superset' && ei < block.exercises.length - 1 ? 0 : (ex.restSeconds ?? defaultRestSeconds)}
+              nextSetIndex={ex.id === next?.exerciseId ? next.setIndex : undefined}
             />
           ));
           if (block.kind === 'single') return <div key={block.id}>{cards}</div>;

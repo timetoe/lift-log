@@ -106,3 +106,29 @@ export function completesRound(block: BlockLike<{ sets: unknown[] }>, exIndex: n
   }
   return true;
 }
+
+type NextUpExercise = { id: string; skipped?: boolean; sets: { completed: boolean }[] };
+
+/**
+ * The set to do next after completing a set of exercise `afterId`: stay in its block while sets remain
+ * (supersets: earliest unfinished round first), else the following blocks, wrapping to earlier ones.
+ */
+export function nextUpSet(
+  blocks: BlockLike<NextUpExercise>[],
+  afterId: string,
+): { exerciseId: string; setIndex: number } | undefined {
+  const start = Math.max(0, blocks.findIndex((b) => b.exercises.some((e) => e.id === afterId)));
+  for (let k = 0; k < blocks.length; k++) {
+    let best: string | undefined;
+    let round = Infinity;
+    for (const e of blocks[(start + k) % blocks.length].exercises) {
+      const i = e.skipped ? -1 : e.sets.findIndex((s) => !s.completed);
+      if (i >= 0 && i < round) {
+        best = e.id;
+        round = i;
+      }
+    }
+    if (best) return { exerciseId: best, setIndex: round };
+  }
+  return undefined;
+}

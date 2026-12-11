@@ -881,6 +881,17 @@ textarea.text-input {
 .ex-card.skipped {
   opacity: 0.55;
 }
+/* The static outline remains when reduced motion disables the pulse. */
+.set-row.next-up {
+  outline: 2px solid var(--accent);
+  animation: next-up-pulse 1.4s ease-in-out infinite;
+}
+@keyframes next-up-pulse {
+  50% {
+    outline-color: transparent;
+    box-shadow: 0 0 14px 2px var(--accent-dim);
+  }
+}
 .plan-note {
   margin: 2px 0 6px;
   padding: 6px 10px;
@@ -889,6 +900,13 @@ textarea.text-input {
   color: var(--note);
   font-size: 15px;
   font-weight: 500;
+}
+.planned-rest {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
 }
 .last-perf {
   font-size: 14px;

@@ -46,13 +46,19 @@ export function toggleSet(blockId: string, exIndex: number, setIndex: number) {
     skipped: false,
     sets: e.sets.map((s, i) => (i === setIndex ? { ...s, completed: true, completedAt, restBeforeSeconds } : s)),
   }));
+  useActive.getState().setNextUpAfter(undefined);
+  // Any completed set ends the running rest, including mid-superset; a new one may start below.
+  useActive.getState().setRest(null);
 
   const after = useActive.getState().record?.session;
   if (after && completesRound(block, exIndex, setIndex) && hasIncompleteSets(after)) {
     // Supersets use the rest configured on their last exercise ("rest after round").
     const restEx = block.kind === 'superset' ? block.exercises[block.exercises.length - 1] : ex;
     const secs = restEx.restSeconds ?? useSettings.getState().settings.defaultRestSeconds;
-    if (secs > 0) useActive.getState().setRest(startRest(secs));
+    if (secs > 0) {
+      useActive.getState().setRest(startRest(secs));
+      useActive.getState().setNextUpAfter(ex.id);
+    }
   }
 }
 

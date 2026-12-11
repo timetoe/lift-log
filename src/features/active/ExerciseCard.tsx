@@ -2,6 +2,7 @@ import { memo, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { NumberInput, WeightInput } from '../../components/NumberInput';
 import type { Exercise, LoggedSet, SessionExercise, TrackingType } from '../../data/types';
+import { formatClock } from '../../lib/format';
 import * as A from './actions';
 
 export const SetRow = memo(function SetRow({
@@ -11,6 +12,7 @@ export const SetRow = memo(function SetRow({
   set,
   trackingType,
   increment,
+  nextUp,
 }: {
   blockId: string;
   exIndex: number;
@@ -18,11 +20,15 @@ export const SetRow = memo(function SetRow({
   set: LoggedSet;
   trackingType: TrackingType;
   increment: number;
+  nextUp?: boolean;
 }) {
   const n = setIndex + 1;
   const upd = (patch: Partial<LoggedSet>) => A.updateSet(blockId, exIndex, setIndex, patch);
   return (
-    <div className={`set-row ${set.completed ? 'done' : ''}`}>
+    <div
+      className={`set-row ${set.completed ? 'done' : ''} ${nextUp ? 'next-up' : ''}`}
+      aria-current={nextUp ? 'step' : undefined}
+    >
       <span className="set-num">{n}</span>
       {trackingType === 'weight_reps' && (
         <WeightInput value={set.weight} onChange={(v) => upd({ weight: v })} step={increment} ariaLabel={`Set ${n} weight`} />
@@ -56,6 +62,8 @@ export const ExerciseCard = memo(function ExerciseCard({
   increment,
   units,
   onMenu,
+  nextSetIndex,
+  restSeconds,
 }: {
   blockId: string;
   exIndex: number;
@@ -66,6 +74,9 @@ export const ExerciseCard = memo(function ExerciseCard({
   increment: number;
   units: string;
   onMenu: (blockId: string, exIndex: number) => void;
+  nextSetIndex?: number;
+  /** Rest taken after this exercise's sets; 0 when none (including mid-superset). */
+  restSeconds: number;
 }) {
   const [editingComment, setEditingComment] = useState(false);
   const t = exercise.trackingType;
@@ -93,6 +104,7 @@ export const ExerciseCard = memo(function ExerciseCard({
         </button>
       ) : (
         <>
+          <div className="planned-rest">{restSeconds > 0 ? `Rest ${formatClock(restSeconds)}` : 'No rest'}</div>
           {t === 'weight_reps' && (
             <div className="set-row set-header" aria-hidden="true">
               <span className="set-num">Set</span>
@@ -102,7 +114,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             </div>
           )}
           {ex.sets.map((s, i) => (
-            <SetRow key={i} blockId={blockId} exIndex={exIndex} setIndex={i} set={s} trackingType={t} increment={increment} />
+            <SetRow key={i} blockId={blockId} exIndex={exIndex} setIndex={i} set={s} trackingType={t} increment={increment} nextUp={i === nextSetIndex} />
           ))}
           <div className="card-actions">
             <button className="btn-plain small" onClick={() => A.addSet(blockId, exIndex)}>

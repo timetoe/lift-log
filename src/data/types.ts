@@ -135,6 +135,8 @@ export interface ActiveSessionRecord {
   id: 'active';
   session: WorkoutSession;
   rest: RestTimerState | null;
+  /** Set when a rest starts; the set following this exercise is flagged until another set is ticked. */
+  nextUpAfter?: string;
   updatedAt: string;
 }
 
